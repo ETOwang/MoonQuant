@@ -1,0 +1,11 @@
+import {
+  "etowang/moonquant",
+  "etowang/moonquant/tensor" @binding,
+  "soehi/gguf",
+  "soehi/gguf/tensor",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/bench",
+}
+
+pkgtype(kind: "executable")
