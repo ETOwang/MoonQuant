@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MoonQuant · 本地推理</title>
+<link rel="stylesheet" href="style.css">
+<main>
+  <header><div class="mark" aria-hidden="true">∑</div><strong>MoonQuant</strong><span>MoonBit / Wasm</span></header>
+  <h1>本地推理台</h1>
+  <p class="intro">选择本机的 GGUF 模型，比较同一提示词在标量与 SIMD 输出层下的生成结果。</p>
+  <section class="model"><div><label for="file">模型文件</label><p id="status" role="status">请选择 Q8_0 输出层的模型，例如 SmolLM2-135M-Instruct。</p></div>
+    <label class="pick" for="file">选择 GGUF</label><input id="file" type="file" accept=".gguf"></section>
+  <div class="columns"><form>
+    <label for="prompt">提示词</label><textarea id="prompt" rows="4" required>The capital of France is</textarea>
+    <div class="controls"><label>输出层内核<select id="kernel"><option value="simd">SIMD</option><option value="scalar">标量</option></select></label>
+    <label>最多生成 token<input id="limit" type="number" min="1" max="256" value="16" required></label></div>
+    <button id="start" disabled>开始生成</button><button id="stop" type="button" hidden>停止并卸载</button>
+  </form><section class="result"><h2>生成结果</h2><pre id="output" aria-label="生成的文本"></pre><p id="stats" role="status">加载模型后即可生成。</p></section></div>
+</main><script type="module" src="app.js"></script></html>

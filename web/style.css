@@ -1,0 +1,16 @@
+*{box-sizing:border-box} :root{font:16px/1.6 system-ui,sans-serif;color:#183328;background:#f6f7f1}
+body{margin:0}main{max-width:1000px;margin:auto;padding:42px 28px}header,.model,.controls{display:flex;align-items:center;gap:14px}
+header{border-bottom:1px solid #cbd4c7;padding-bottom:19px}header strong{font-size:21px;letter-spacing:-.6px}header span{margin-left:auto;color:#556759;font:14px monospace}
+.mark{width:34px;height:34px;border-radius:8px;text-align:center;color:#eff8d7;background:#254c36;font:27px Georgia}
+h1{font-size:clamp(32px,5vw,50px);letter-spacing:-1.4px;margin:48px 0 4px}.intro,#status,#stats{color:#526557}.intro{margin:0 0 30px}
+.model{background:#e7eddf;padding:18px 22px;border-radius:8px;justify-content:space-between;position:relative}.model p{margin:3px 0 0;overflow-wrap:anywhere}
+#file{position:absolute;width:1px;height:1px;opacity:0}.model:focus-within .pick{outline:2px solid #305b3c;outline-offset:3px}
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:30px}label,h2{font-size:16px;font-weight:650}h2{margin:0}
+textarea,select,input[type=number]{font:inherit;color:inherit;border:1px solid #aebcb0;border-radius:5px;background:white;padding:8px 10px;width:100%;margin-top:6px}
+textarea{resize:vertical;min-height:96px}.controls{align-items:flex-start;margin:12px 0 22px}.controls label{flex:1;min-width:0}
+button,.pick{font:inherit;font-weight:650;border-radius:5px;background:#244e36;color:white;padding:8px 17px;border:0;cursor:pointer;white-space:nowrap}button:disabled{color:#516454;background:#d6dfd2;cursor:default}.pick,#stop{color:#254c36;background:#fff;border:1px solid #a6b7a8}
+.result{border-left:2px solid #b5c4ac;padding-left:24px}pre{font:19px/1.55 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:112px;margin:12px 0}
+#stats{font-size:14px;border-top:1px solid #d6ddd2;padding-top:10px}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #305b3c;outline-offset:2px}
+@media(max-width:680px){main{padding:22px 16px}.columns{grid-template-columns:1fr}.result{border:0;border-top:1px solid #cbd4c7;padding:18px 0}.model{align-items:flex-start;padding:14px}.pick{padding:6px 10px}h1{margin-top:28px}}
+
+#stop{margin-left:8px}
