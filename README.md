@@ -1,0 +1,38 @@
+# MoonQuant
+
+MoonQuant 是纯 MoonBit 的 GGUF `Q8_0` 矩阵向量乘法库。推理引擎把已解析的权重切片交给它，就能计算一层投影 `output = W × input`。标量与 SIMD 内核都直接读取原始压缩块，不复制整层权重，也不需要 C/C++ FFI。
+
+## 跑一个 32 列的投影
+
+使用 MoonBit 1.0 RC2（验证版本：`moonc v1.0.0-rc2+ca74ebe6d`）。在仓库根目录运行：
+
+```sh
+moon run examples/matvec --target wasm
+```
+
+示例只构造一个块：缩放因子为 0.5，前两个权重为 4 和 −2，激活为 3 和 1，其余为零。输出应为 **5**，即 `0.5 × (4 × 3 − 2 × 1)`。完整代码见 [examples/matvec/main.mbt](examples/matvec/main.mbt)。
+
+## 接入已解析的张量
+
+在调用方的 `moon.pkg` 中导入 `etowang/moonquant`。如果加载器已经持有模型字节和张量起止位置，可以保留矩阵并在每次解码时复用：
+
+```moonbit
+let matrix = @moonquant.Q8Matrix::new(model_bytes[start:end], rows~, cols~)
+matrix.matvec(input, output)
+```
+
+- `rows` 是输出维度，`cols` 是输入维度（GGUF 的最快变化维度）。两者必须大于零，`cols` 必须是 32 的倍数。
+- 切片恰好包含 `rows × (cols / 32) × 34` 字节，不含对齐填充。行内每块以 2 字节小端 FP16 缩放因子开头，随后是 32 个有符号 int8 权重。
+- 输入和输出是不同的 `FixedArray[Float]`，长度分别为 `cols` 和 `rows`。输出由调用方复用，每次完整覆盖；尺寸不符或输入输出共用缓冲区会抛出 `ShapeError`。
+- 默认使用 `Simd`：每次调用把输入按四个浮点数分组一次，各行复用；每块在 FP32 向量中累加，再以双精度缩放、累加到行结果。传入 `kernel=Scalar` 可用双精度标量点积对照；两者的舍入顺序不同。
+
+## 验证
+
+```sh
+moon test --target wasm
+moon test --target native
+```
+
+测试包含逐列单热点激活、多行多块、非零切片偏移以及无效形状和缓冲区。当前交付是可独立调用的计算内核；下一步是在 MoonLM 输出层接入真实张量，并测量浏览器中的整模型解码表现。
+
+格式参考：[ggml 的 Q8_0 块定义](https://github.com/ggml-org/llama.cpp/blob/master/ggml/src/ggml-common.h)。本项目使用 [Apache-2.0](LICENSE) 许可证。
