@@ -2,6 +2,17 @@
 
 MoonQuant 是纯 MoonBit 的 GGUF `Q8_0` 矩阵向量乘法库。推理引擎把已解析的权重切片交给它，就能计算一层投影 `output = W × input`。标量与 SIMD 内核都直接读取原始压缩块，不复制整层权重，也不需要 C/C++ FFI。
 
+## 在浏览器里跑一个真实模型
+
+安装 MoonBit 1.0 RC2 后，在仓库根目录运行：
+
+```sh
+bash web/build.sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory web
+```
+
+打开 [本地推理台](http://127.0.0.1:8000/)，选择 [SmolLM2-135M-Instruct-Q8_0.gguf](https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/blob/09816acd5d99df7be770d85ea30822623dab342c/SmolLM2-135M-Instruct-Q8_0.gguf)，输入提示词并生成。模型留在本机的 Worker，同一份已加载的权重可以切换标量与 SIMD。MoonLM 负责分词与模型前向，MoonQuant 计算最后的输出投影。[对照数据与复现方式](bench/README.md) · [Worker 接口](web/README.md) · [MoonLM 适配](integration/README.md)
+
 ## 跑一个 32 列的投影
 
 使用 MoonBit 1.0 RC2（验证版本：`moonc v1.0.0-rc2+ca74ebe6d`）。在仓库根目录运行：
@@ -26,6 +37,8 @@ matrix.matvec(input, output)
 - 输入和输出是不同的 `FixedArray[Float]`，长度分别为 `cols` 和 `rows`。输出由调用方复用，每次完整覆盖；尺寸不符或输入输出共用缓冲区会抛出 `ShapeError`。
 - 默认使用 `Simd`：每次调用把输入按四个浮点数分组一次，各行复用；每块在 FP32 向量中累加，再以双精度缩放、累加到行结果。传入 `kernel=Scalar` 可用双精度标量点积对照；两者的舍入顺序不同。
 
+如果输入和输出是大缓冲区中的窗口，使用 `matrix.matvec_at(input, input_start, output, output_start)`。两个窗口可以共用底层缓冲区，但不能重叠。已有 `soehi/gguf` 的解析结果时，也可以用 `etowang/moonquant/tensor` 包的 `bind(file, name)` 直接按张量名获取矩阵。
+
 ## 验证
 
 ```sh
@@ -33,6 +46,6 @@ moon test --target wasm
 moon test --target native
 ```
 
-测试包含逐列单热点激活、多行多块、非零切片偏移以及无效形状和缓冲区。当前交付是可独立调用的计算内核；下一步是在 MoonLM 输出层接入真实张量，并测量浏览器中的整模型解码表现。
+要验证真实输出层，可运行 `moon run tools/projection --release --target native -- /path/to/model.gguf token_embd.weight`。对于使用绑定词嵌入的 SmolLM2，这就是输出层。工具逐行独立解量化并比较结果，报告最大绝对误差、均方根误差和单层耗时。整模型逐位置 logits 对照见 [MoonLM 适配说明](integration/README.md)。
 
 格式参考：[ggml 的 Q8_0 块定义](https://github.com/ggml-org/llama.cpp/blob/master/ggml/src/ggml-common.h)。本项目使用 [Apache-2.0](LICENSE) 许可证。
