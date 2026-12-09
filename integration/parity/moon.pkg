@@ -1,0 +1,9 @@
+import {
+  "etowang/moonquant_integration" @integration,
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/env",
+  "soehi/gguf",
+  "soehi/moonlm/model",
+}
+
+pkgtype(kind: "executable")

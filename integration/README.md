@@ -8,3 +8,5 @@ model.forward(token, pos, output_projection=project)
 ```
 
 `project` 在模型加载后构建一次，可供后续 token 复用。权重取自 MoonLM 选定的输出层，因此也支持复用词嵌入权重的模型。
+
+在生成的工作区中运行 `moon build ../integration/parity --release --target native`，再执行 `_build/native/release/build/etowang/moonquant_integration/parity/parity.exe /path/to/model.gguf`。该工具用固定 token 序列逐位置比较上游和 SIMD 的全部 logits、最高分 token 及前两名分差。
