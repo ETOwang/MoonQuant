@@ -78,3 +78,31 @@ test "wrong buffer lengths or aliasing leave the destination untouched" {
     assert_eq(value, 7)
   }
 }
+
+///|
+test "project disjoint windows in one scratch buffer without modifying neighbours" {
+  let matrix = @moonquant.Q8Matrix::new(
+    (b"\x00\x3c" + Bytes::make(32, 1))[:],
+    rows=1,
+    cols=32,
+  )
+  for kernel in [@moonquant.Scalar, @moonquant.Simd] {
+    let scratch : FixedArray[Float] = FixedArray::make(36, 2)
+    matrix.matvec_at(scratch, 1, scratch, 33, kernel~)
+    assert_eq(scratch[33], 64)
+    assert_eq(scratch[34], 2)
+    assert_eq(
+      @test.expect_error(() => matrix.matvec_at(scratch, 1, scratch, 32)),
+      AliasedBuffers,
+    )
+    assert_eq(
+      @test.expect_error(() => matrix.matvec_at(scratch, 2147483647, scratch, 0)),
+      InputWindow(start=2147483647, width=32, capacity=36),
+    )
+    assert_eq(
+      @test.expect_error(() => matrix.matvec_at(scratch, 0, scratch, -1)),
+      OutputWindow(start=-1, width=1, capacity=36),
+    )
+    assert_eq(scratch[32], 2)
+  }
+}

@@ -1,6 +1,6 @@
 ///|
 #warnings("-alert_experimental")
-fn pack_input(input : FixedArray[Float]) -> FixedArray[V128] {
+fn pack_input(input : ArrayView[Float]) -> FixedArray[V128] {
   FixedArray::makei(input.length() / 4, group => {
     let col = group * 4
     @simd.f32x4_const(
