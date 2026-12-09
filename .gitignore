@@ -4,3 +4,4 @@
 *.gguf
 
 /.integration/
+/web/decoder.wasm
