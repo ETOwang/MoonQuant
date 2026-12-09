@@ -1,0 +1,8 @@
+import {
+  "etowang/moonquant",
+  "soehi/gguf",
+}
+
+import {
+  "moonbitlang/core/test",
+} for "test"

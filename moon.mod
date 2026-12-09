@@ -13,3 +13,7 @@ description = "Packed GGUF Q8_0 matrix-vector kernels for MoonBit"
 preferred_target = "wasm"
 
 supported_targets = "+wasm +native"
+
+import {
+  "soehi/gguf@0.1.3",
+}
