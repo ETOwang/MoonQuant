@@ -13,8 +13,13 @@ if [ ! -d "$work/moonlm/.git" ]; then
 fi
 cd "$work/moonlm"
 test "$(git rev-parse HEAD)" = "$pin" || { echo "MoonLM must be at $pin" >&2; exit 1; }
-if ! git apply --reverse --check "$root/integration/output-projection.patch" 2>/dev/null; then
-  git apply "$root/integration/output-projection.patch"
+head_patch="$root/integration/output-projection.patch"
+matrix_patch="$root/integration/matrix-projection.patch"
+if ! git apply --reverse --check "$matrix_patch" 2>/dev/null; then
+  if ! git apply --reverse --check "$head_patch" 2>/dev/null; then
+    git apply "$head_patch"
+  fi
+  git apply "$matrix_patch"
 fi
 cd "$work"
 printf 'members = ["..", "./moonlm", "../integration"]\n' > moon.work

@@ -3,6 +3,7 @@
 struct Decoder {
   model : @model.Model
   tokenizer : @tokenizer.Tokenizer
+  projections : ProjectionSet
 }
 
 ///|
@@ -22,8 +23,11 @@ pub fn Decoder::load(bytes : Bytes) -> Decoder raise {
   guard tokenizer.vocab_size() <= model.config.vocab_size else {
     fail("tokenizer exceeds embedding vocabulary")
   }
-  guard model.output.ty.id == 8 else { fail("expected a Q8_0 output head") }
-  { model, tokenizer, }
+  let projections = ProjectionSet::bind(model)
+  guard projections.count() > 0 else {
+    fail("the model has no Q8_0 projections")
+  }
+  { model, tokenizer, projections, }
 }
 
 ///|
@@ -42,12 +46,12 @@ pub fn Decoder::generate(
   }
   guard limit > 0 else { fail("token limit must be positive") }
   self.model.cache.reset()
-  let project = output_projection(self.model, kernel)
+  let project = self.projections.with_kernel(kernel)
   let stream = self.tokenizer.stream_decoder()
   let rng = @sampler.Rng::new(42UL)
   let mut token = tokens[0]
   for pos in 0..<self.model.config.context_length {
-    match self.model.forward(token, pos, output_projection=project) {
+    match self.model.forward(token, pos, matrix_projection=project) {
       Err(e) => fail(e.message())
       Ok(_) => ()
     }

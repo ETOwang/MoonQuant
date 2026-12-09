@@ -16,6 +16,11 @@ type Decoder
 pub fn Decoder::generate(Self, String, Int32, @moonquant.Kernel, (Int32, String) -> Unit) -> Unit raise
 pub fn Decoder::load(Bytes) -> Self raise
 
+type ProjectionSet
+pub fn ProjectionSet::bind(@model.Model) -> Self raise @moonquant.ShapeError
+pub fn ProjectionSet::count(Self) -> Int32
+pub fn ProjectionSet::with_kernel(Self, @moonquant.Kernel) -> (@model.Matrix, FixedArray[Float], FixedArray[Float]) -> Result[Unit, @model.ModelError]
+
 // Type aliases
 
 // Traits

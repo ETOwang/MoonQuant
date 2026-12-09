@@ -1,4 +1,5 @@
 import {
+  "etowang/moonquant",
   "etowang/moonquant_integration" @integration,
   "moonbitlang/core/async/fs",
   "moonbitlang/core/env",

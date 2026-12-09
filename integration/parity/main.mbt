@@ -7,10 +7,34 @@ async fn main {
   }
   let reference = @model.Model::load(file).unwrap()
   let candidate = @model.Model::load(file).unwrap()
-  let project = @integration.output_projection(candidate, Simd)
+  let projections = @integration.ProjectionSet::bind(candidate)
+  guard projections.count() > 0 else { fail("no Q8_0 projections to compare") }
+  println("Q8_0 projections: \{projections.count()}")
+  for
+    (label, kernel) in [
+      ("scalar", @moonquant.Scalar),
+      ("simd", @moonquant.Simd),
+    ] {
+    reference.cache.reset()
+    candidate.cache.reset()
+    let project = projections.with_kernel(kernel)
+    compare(reference, candidate, project, label)
+  }
+}
+
+///|
+fn compare(
+  reference : @model.Model,
+  candidate : @model.Model,
+  project : (@model.Matrix, FixedArray[Float], FixedArray[Float]) -> Result[
+    Unit,
+    @model.ModelError,
+  ],
+  label : String,
+) -> Unit raise {
   for pos, token in [1, 150, 42, 17] {
     reference.forward(token, pos).unwrap()
-    candidate.forward(token, pos, output_projection=project).unwrap()
+    candidate.forward(token, pos, matrix_projection=project).unwrap()
     reference.cache.len = pos + 1
     candidate.cache.len = pos + 1
     let a = reference.logits()
@@ -39,7 +63,7 @@ async fn main {
     }
     let gap = a[best].to_double() - second
     println(
-      "pos=\{pos} max_abs=\{maximum} rms=\{(squares / a.length().to_double()).sqrt()} reference_top=\{best} simd_top=\{got} margin=\{gap}",
+      "\{label} pos=\{pos} max_abs=\{maximum} rms=\{(squares / a.length().to_double()).sqrt()} reference_top=\{best} candidate_top=\{got} margin=\{gap}",
     )
     guard best == got else { fail("greedy token mismatch at position \{pos}") }
   }
