@@ -8,7 +8,10 @@ mkdir -p "$work"
 if [ ! -d "$work/moonlm/.git" ]; then
   git init -q "$work/moonlm"
   git -C "$work/moonlm" remote add origin https://github.com/soehi/moonlm.git
-  git -C "$work/moonlm" fetch --depth=1 origin "$pin"
+fi
+# A network failure can leave an initialized checkout with no HEAD.
+if ! git -C "$work/moonlm" rev-parse --verify HEAD >/dev/null 2>&1; then
+  git -C "$work/moonlm" -c http.version=HTTP/1.1 fetch --depth=1 origin "$pin"
   git -C "$work/moonlm" checkout --detach FETCH_HEAD
 fi
 cd "$work/moonlm"
