@@ -12,6 +12,9 @@ pub fn output_projection(@model.Model, @moonquant.Kernel) -> ((FixedArray[Float]
 // Errors
 
 // Types and methods
+type Decoder
+pub fn Decoder::generate(Self, String, Int32, @moonquant.Kernel, (Int32, String) -> Unit) -> Unit raise
+pub fn Decoder::load(Bytes) -> Self raise
 
 // Type aliases
 

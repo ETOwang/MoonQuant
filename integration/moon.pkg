@@ -2,4 +2,7 @@ import {
   "etowang/moonquant",
   "moonbitlang/core/debug",
   "soehi/moonlm/model",
+  "soehi/moonlm/sampler",
+  "soehi/moonlm/tokenizer",
+  "soehi/gguf",
 }
