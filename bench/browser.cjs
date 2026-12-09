@@ -11,7 +11,7 @@ async function main() {
   const root = resolve(__dirname, '..');
   const assets = new Map([
     ['/worker.js', 'web/worker.js'], ['/decoder.wasm', 'web/decoder.wasm'],
-    ['/upstream-worker.js', 'bench/upstream-worker.js'], ['/upstream.js', '.integration/upstream.js'],
+    ['/upstream-worker.js', 'web/upstream-worker.js'], ['/upstream.js', 'web/upstream.js'],
   ]);
   const server = createServer(async (req, res) => {
     if (req.url === '/') { res.setHeader('Content-Type', 'text/html'); return res.end('<input type=file>'); }

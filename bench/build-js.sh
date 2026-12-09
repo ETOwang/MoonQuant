@@ -12,4 +12,4 @@ printf 'members = ["."]\n' > moon.work
 moon build src/web --release --target js
 bundle=$(find _build/js/release/build -path '*/web/web.js' -print -quit)
 test -n "$bundle"
-cp "$bundle" "$work/upstream.js"
+cp "$bundle" "$root/web/upstream.js"

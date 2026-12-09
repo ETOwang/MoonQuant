@@ -6,13 +6,20 @@
 <main>
   <header><div class="mark" aria-hidden="true">∑</div><strong>MoonQuant</strong><span>MoonBit / Wasm</span></header>
   <h1>本地推理台</h1>
-  <p class="intro">选择本机的 GGUF 模型，比较同一提示词在标量与 SIMD 输出层下的生成结果。</p>
-  <section class="model"><div><label for="file">模型文件</label><p id="status" role="status">请选择 Q8_0 输出层的模型，例如 SmolLM2-135M-Instruct。</p></div>
+  <p class="intro">选择本机的 GGUF 模型，比较 Wasm SIMD、Wasm 标量和原版 MoonLM JS。模型和提示词留在本机。</p>
+  <section class="model"><div><label for="file">模型文件</label><p id="status" role="status">请选择 含 Q8_0 投影的模型，例如 SmolLM2-135M-Instruct。</p></div>
     <label class="pick" for="file">选择 GGUF</label><input id="file" type="file" accept=".gguf"></section>
   <div class="columns"><form>
     <label for="prompt">提示词</label><textarea id="prompt" rows="4" required>The capital of France is</textarea>
-    <div class="controls"><label>输出层内核<select id="kernel"><option value="simd">SIMD</option><option value="scalar">标量</option></select></label>
+    <div class="controls"><label>推理后端<select id="kernel"><option value="simd">Wasm SIMD</option><option value="scalar">Wasm 标量</option><option value="upstream-js">原版 MoonLM JS</option></select></label>
     <label>最多生成 token<input id="limit" type="number" min="1" max="256" value="16" required></label></div>
     <button id="start" disabled>开始生成</button><button id="stop" type="button" hidden>停止并卸载</button>
   </form><section class="result"><h2>生成结果</h2><pre id="output" aria-label="生成的文本"></pre><p id="stats" role="status">加载模型后即可生成。</p></section></div>
+  <section id="comparison" hidden>
+    <h2>本次对照</h2>
+    <table aria-label="同一提示词的各后端实测结果">
+      <thead><tr><th scope="col">后端</th><th scope="col">Token</th><th scope="col">首 token（ms）</th><th scope="col">解码（token/s）</th></tr></thead>
+      <tbody id="runs"></tbody>
+    </table>
+  </section>
 </main><script type="module" src="app.js"></script></html>

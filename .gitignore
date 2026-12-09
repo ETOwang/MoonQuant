@@ -5,3 +5,4 @@
 
 /.integration/
 /web/decoder.wasm
+/web/upstream.js
