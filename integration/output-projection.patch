@@ -1,0 +1,28 @@
+diff --git a/src/model/forward.mbt b/src/model/forward.mbt
+index 3527a5f..be1f2d7 100644
+--- a/src/model/forward.mbt
++++ b/src/model/forward.mbt
+@@ -609,6 +609,7 @@ pub fn Model::forward(
+   self : Model,
+   token : Int32,
+   pos : Int32,
++  output_projection? : (FixedArray[Float], FixedArray[Float]) -> Result[Unit, ModelError],
+ ) -> Result[Unit, ModelError] {
+   let cfg = self.config
+   if pos >= self.cache.limit {
+@@ -749,8 +750,13 @@ pub fn Model::forward(
+   ignore(kv_dim)
+   // 9. Final norm and LM head.
+   rms_norm(sc.hidden, self.output_norm.data, sc.normed, n_embd, cfg.rms_eps)
+-  self.output.matvec(sc.normed, sc.logits)
+-  Ok(())
++  match output_projection {
++    Some(project) => project(sc.normed, sc.logits)
++    None => {
++      self.output.matvec(sc.normed, sc.logits)
++      Ok(())
++    }
++  }
+ }
+ 
+ ///|
