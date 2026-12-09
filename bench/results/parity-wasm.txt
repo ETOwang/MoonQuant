@@ -1,0 +1,9 @@
+Q8_0 projections: 211
+scalar pos=0 max_abs=0 rms=0 reference_top=198 candidate_top=198 margin=0.05513763427734375
+scalar pos=1 max_abs=0 rms=0 reference_top=198 candidate_top=198 margin=1.4109764099121094
+scalar pos=2 max_abs=0 rms=0 reference_top=198 candidate_top=198 margin=0.5468196868896484
+scalar pos=3 max_abs=0 rms=0 reference_top=198 candidate_top=198 margin=2.228578567504883
+simd pos=0 max_abs=0.0000095367431640625 rms=0.0000031995936454914006 reference_top=198 candidate_top=198 margin=0.05513763427734375
+simd pos=1 max_abs=0.000091552734375 rms=0.000022519373691603746 reference_top=198 candidate_top=198 margin=1.4109764099121094
+simd pos=2 max_abs=0.000020742416381835938 rms=0.00000905916322795291 reference_top=198 candidate_top=198 margin=0.5468196868896484
+simd pos=3 max_abs=0.000010967254638671875 rms=0.0000022004291586671967 reference_top=198 candidate_top=198 margin=2.228578567504883

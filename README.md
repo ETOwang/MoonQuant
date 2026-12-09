@@ -11,7 +11,7 @@ bash web/build.sh
 python3 -m http.server 8000 --bind 127.0.0.1 --directory web
 ```
 
-打开 [本地推理台](http://127.0.0.1:8000/)，选择 [SmolLM2-135M-Instruct-Q8_0.gguf](https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/blob/09816acd5d99df7be770d85ea30822623dab342c/SmolLM2-135M-Instruct-Q8_0.gguf)，输入提示词并生成。模型留在本机的 Worker，同一份已加载的权重可以切换标量与 SIMD。MoonLM 负责分词与模型前向，MoonQuant 计算最后的输出投影。[对照数据与复现方式](bench/README.md) · [Worker 接口](web/README.md) · [MoonLM 适配](integration/README.md)
+打开 [本地推理台](http://127.0.0.1:8000/)，选择 [SmolLM2-135M-Instruct-Q8_0.gguf](https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/blob/09816acd5d99df7be770d85ea30822623dab342c/SmolLM2-135M-Instruct-Q8_0.gguf)，输入提示词并生成。模型留在本机的 Worker，同一份已加载的权重可以切换标量与 SIMD；也可以切换到原版 MoonLM JS，在页面上保留三条路径的实测对照。MoonLM 负责分词与模型前向，MoonQuant 计算所有符合条件的 `Q8_0` 投影。[对照数据与复现方式](bench/README.md) · [Worker 接口](web/README.md) · [MoonLM 适配](integration/README.md)
 
 ## 跑一个 32 列的投影
 
@@ -48,4 +48,4 @@ moon test --target native
 
 要验证真实输出层，可运行 `moon run tools/projection --release --target native -- /path/to/model.gguf token_embd.weight`。对于使用绑定词嵌入的 SmolLM2，这就是输出层。工具逐行独立解量化并比较结果，报告最大绝对误差、均方根误差和单层耗时。整模型逐位置 logits 对照见 [MoonLM 适配说明](integration/README.md)。
 
-格式参考：[ggml 的 Q8_0 块定义](https://github.com/ggml-org/llama.cpp/blob/master/ggml/src/ggml-common.h)。本项目使用 [Apache-2.0](LICENSE) 许可证。
+格式参考：[ggml 的 Q8_0 块定义](https://github.com/ggml-org/llama.cpp/blob/master/ggml/src/ggml-common.h)。本项目使用 [Apache-2.0](LICENSE) 许可证，依赖和模型来源见 [第三方说明](NOTICE.md)。

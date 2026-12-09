@@ -1,6 +1,6 @@
 # 在 MoonLM 中替换 Q8_0 投影
 
-在根目录运行 `bash integration/prepare.sh`。脚本检出[固定版本的 MoonLM](https://github.com/soehi/moonlm/tree/a95787ab1e81d93c3cbe2f751ee8bf9ab43021a6)，在独立的本地检出目录套用补丁。上游调用 `model.forward(token, pos)` 仍走原来的实现。
+在根目录运行 `bash integration/prepare.sh`。脚本检出[固定版本的 MoonLM](https://github.com/soehi/moonlm/tree/a95787ab1e81d93c3cbe2f751ee8bf9ab43021a6)，在独立的本地检出目录套用补丁。上游调用 `model.forward(token, pos)` 仍走原来的实现。适配源码也已发布在 [MoonLM fork 的 moonquant-integration 分支](https://github.com/ETOwang/moonquant-moonlm/tree/c0beea9a48b1e682bc3b4922541c571f96b475b6)。
 
 ```moonbit
 let weights = @moonquant_integration.ProjectionSet::bind(model)
