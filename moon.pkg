@@ -2,6 +2,10 @@ import {
   "moonbitlang/core/simd",
 }
 
+import {
+  "moonbitlang/core/test",
+} for "test"
+
 options(
   "allow-experimental-packages": [ "moonbitlang/core/simd" ],
 )
