@@ -11,7 +11,7 @@ bash web/build.sh
 python3 -m http.server 8000 --bind 127.0.0.1 --directory web
 ```
 
-打开 [本地推理台](http://127.0.0.1:8000/)，选择 [SmolLM2-135M-Instruct-Q8_0.gguf](https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/blob/09816acd5d99df7be770d85ea30822623dab342c/SmolLM2-135M-Instruct-Q8_0.gguf)，输入提示词并生成。模型留在本机的 Worker，同一份已加载的权重可以切换标量与 SIMD；也可以切换到原版 MoonLM JS，在页面上保留三条路径的实测对照。MoonLM 负责分词与模型前向，MoonQuant 计算所有符合条件的 `Q8_0` 投影。[对照数据与复现方式](bench/README.md) · [Worker 接口](web/README.md) · [MoonLM 适配](integration/README.md)
+打开 [本地推理台](http://127.0.0.1:8000/)，选择 [SmolLM2-135M-Instruct-Q8_0.gguf](https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/blob/09816acd5d99df7be770d85ea30822623dab342c/SmolLM2-135M-Instruct-Q8_0.gguf)，输入提示词并生成。模型留在本机的 Worker，同一份已加载的权重可以切换标量与 SIMD；点击“对比三种后端”可同时查看原版 MoonLM JS 与两种 Wasm 内核的实测结果，以及生成 token ID 是否一致。MoonLM 负责分词与模型前向，MoonQuant 计算所有符合条件的 `Q8_0` 投影。[对照数据与复现方式](bench/README.md) · [Worker 接口](web/README.md) · [MoonLM 适配](integration/README.md)
 
 ## 跑一个 32 列的投影
 
