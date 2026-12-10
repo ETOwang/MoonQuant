@@ -41,11 +41,23 @@ matrix.matvec(input, output)
 
 ## 验证
 
+[GitHub Actions](https://github.com/ETOwang/MoonQuant/actions/workflows/verify.yml) 使用固定版本的 SmolLM2 GGUF 运行完整验证。成功的运行附有 `moonquant-offline-demo` 演示包：解压后用本地静态服务器打开，模型仍由使用者在本机选择。
+
+本地只运行内核和解析适配测试：
+
+
 ```sh
 moon test --target wasm
 moon test --target native
 ```
 
-要验证真实输出层，可运行 `moon run tools/projection --release --target native -- /path/to/model.gguf token_embd.weight`。对于使用绑定词嵌入的 SmolLM2，这就是输出层。工具逐行独立解量化并比较结果，报告最大绝对误差、均方根误差和单层耗时。整模型逐位置 logits 对照见 [MoonLM 适配说明](integration/README.md)。
+准备 Node.js 22 和 Chrome 后，可一次运行真实模型的内核对照、逐位置 logits 对照和浏览器交互检查：
+
+```sh
+npm install --prefix .integration/runner playwright@1.66.0-alpha-2026-11-18
+NODE_PATH="$PWD/.integration/runner/node_modules" bash integration/verify.sh /path/to/SmolLM2-135M-Instruct-Q8_0.gguf
+```
+
+只想检查真实输出层时，可运行 `moon run tools/projection --release --target native -- /path/to/model.gguf token_embd.weight`。对于使用绑定词嵌入的 SmolLM2，这就是输出层。工具逐行独立解量化并比较结果，报告最大绝对误差、均方根误差和单层耗时。整模型逐位置 logits 对照见 [MoonLM 适配说明](integration/README.md)。
 
 格式参考：[ggml 的 Q8_0 块定义](https://github.com/ggml-org/llama.cpp/blob/master/ggml/src/ggml-common.h)。本项目使用 [Apache-2.0](LICENSE) 许可证，依赖和模型来源见 [第三方说明](NOTICE.md)。

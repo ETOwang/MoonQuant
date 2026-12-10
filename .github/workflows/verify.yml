@@ -1,0 +1,63 @@
+name: Verify MoonQuant
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Install MoonBit and browser test dependencies
+        run: |
+          curl --fail --show-error --silent --location --retry 3 https://cli.moonbitlang.com/install/unix.sh -o "$RUNNER_TEMP/install-moonbit.sh"
+          bash "$RUNNER_TEMP/install-moonbit.sh"
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+          npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/browser" playwright@1.66.0-alpha-2026-11-18
+          echo "NODE_PATH=$RUNNER_TEMP/browser/node_modules" >> "$GITHUB_ENV"
+          google-chrome --version
+      - name: Fetch the pinned GGUF fixture
+        run: |
+          model="$RUNNER_TEMP/SmolLM2-135M-Instruct-Q8_0.gguf"
+          curl --fail --show-error --silent --location --retry 3 \
+            https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/09816acd5d99df7be770d85ea30822623dab342c/SmolLM2-135M-Instruct-Q8_0.gguf \
+            -o "$model"
+          test "$(wc -c < "$model")" -eq 144811360
+          echo "MOONQUANT_MODEL=$model" >> "$GITHUB_ENV"
+      - name: Test the kernels, model integration and browser UI
+        env:
+          MOONQUANT_SCREENSHOT: ${{ runner.temp }}/moonquant.png
+        run: |
+          moon version --all
+          bash integration/verify.sh "$MOONQUANT_MODEL"
+      - name: Assemble the offline demo
+        run: |
+          demo="$RUNNER_TEMP/moonquant-demo"
+          mkdir -p "$demo/third-party/"{moonlm,gguf,moonbit-core}
+          cp web/{index.html,style.css,app.js,worker.js,upstream-worker.js,decoder.wasm,upstream.js,README.md} "$demo/"
+          cp LICENSE NOTICE.md "$demo/"
+          cp .integration/moonlm/{LICENSE,NOTICE} "$demo/third-party/moonlm/"
+          cp .mooncakes/soehi/gguf/LICENSE "$demo/third-party/gguf/"
+          cp "$HOME/.moon/lib/core/"{LICENSE,NOTICE} "$demo/third-party/moonbit-core/"
+      - name: Upload the offline demo
+        uses: actions/upload-artifact@v7
+        with:
+          name: moonquant-offline-demo
+          path: ${{ runner.temp }}/moonquant-demo/
+          if-no-files-found: error
+      - name: Upload the verified Chrome render
+        uses: actions/upload-artifact@v7
+        with:
+          name: moonquant-browser-screenshot
+          path: ${{ runner.temp }}/moonquant.png
+          if-no-files-found: error

@@ -1,6 +1,6 @@
 # 在浏览器里对比三种推理后端
 
-在根目录运行 `bash web/build.sh`，再运行 `python3 -m http.server 8000 --bind 127.0.0.1 --directory web`。打开 <http://127.0.0.1:8000/>，选取本机 GGUF 文件后，点击“对比三种后端”，依次运行 Wasm SIMD、Wasm 标量和原版 MoonLM JS。页面保留各后端的首 token 延迟与解码吞吐，并逐项核对生成的 token ID；修改提示词或长度会清空旧对照。若只想生成一次，选定后端再点“开始生成”。模型和提示词不会上传。
+从源码运行时，先在根目录执行 `bash web/build.sh`，再用 `python3 -m http.server 8000 --bind 127.0.0.1 --directory web` 启动。下载演示包时，解压后进入目录，直接运行 `python3 -m http.server 8000 --bind 127.0.0.1`。打开 <http://127.0.0.1:8000/>，选取本机 GGUF 文件后，点击“对比三种后端”，依次运行 Wasm SIMD、Wasm 标量和原版 MoonLM JS。页面保留各后端的首 token 延迟与解码吞吐，并逐项核对生成的 token ID；修改提示词或长度会清空旧对照。若只想生成一次，选定后端再点“开始生成”。模型和提示词不会上传。
 
 切换两种 Wasm 内核时，Worker 复用已驻留的模型；切换至 JS 时会释放 Wasm Worker，再从同一个本地文件加载。任何时候都可以“停止并卸载”。
 
