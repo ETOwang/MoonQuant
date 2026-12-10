@@ -39,6 +39,7 @@ jobs:
           MOONQUANT_SCREENSHOT: ${{ runner.temp }}/moonquant.png
         run: |
           moon version --all
+          moon update
           bash integration/verify.sh "$MOONQUANT_MODEL"
       - name: Assemble the offline demo
         run: |

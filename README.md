@@ -4,9 +4,10 @@ MoonQuant 是纯 MoonBit 的 GGUF `Q8_0` 矩阵向量乘法库。推理引擎把
 
 ## 在浏览器里跑一个真实模型
 
-安装 MoonBit 1.0 RC2 后，在仓库根目录运行：
+安装 MoonBit 1.0 RC2 后，在仓库根目录运行（首次需要更新 Mooncakes 索引）：
 
 ```sh
+moon update
 bash web/build.sh
 python3 -m http.server 8000 --bind 127.0.0.1 --directory web
 ```
