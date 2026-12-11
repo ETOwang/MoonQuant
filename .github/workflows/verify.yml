@@ -44,12 +44,13 @@ jobs:
       - name: Assemble the offline demo
         run: |
           demo="$RUNNER_TEMP/moonquant-demo"
-          mkdir -p "$demo/third-party/"{moonlm,gguf,moonbit-core}
+          mkdir -p "$demo/third-party/"{moonlm,gguf,moonbit-core,unicode}
           cp web/{index.html,style.css,app.js,worker.js,upstream-worker.js,decoder.wasm,upstream.js,README.md} "$demo/"
           cp LICENSE NOTICE.md "$demo/"
           cp .integration/moonlm/{LICENSE,NOTICE} "$demo/third-party/moonlm/"
           cp .mooncakes/soehi/gguf/LICENSE "$demo/third-party/gguf/"
           cp "$HOME/.moon/lib/core/"{LICENSE,NOTICE} "$demo/third-party/moonbit-core/"
+          cp third-party/unicode/LICENSE.txt "$demo/third-party/unicode/"
       - name: Upload the offline demo
         uses: actions/upload-artifact@v7
         with:
