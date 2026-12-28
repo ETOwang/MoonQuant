@@ -51,6 +51,7 @@ moon test --target native
 完整验证需要 Node.js 22、Chrome 和固定版本的 SmolLM2 GGUF：
 
 ```sh
+moon update
 npm install --prefix .integration/runner playwright@1.66.0-alpha-2026-11-18
 NODE_PATH="$PWD/.integration/runner/node_modules" bash integration/verify.sh /path/to/SmolLM2-135M-Instruct-Q8_0.gguf
 ```

@@ -18,7 +18,7 @@ SIMD 相对原版 JS 的整模型解码吞吐为 2.72 倍，这项比较同时�
 
 ## 复现
 
-[固定模型文件](https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/blob/09816acd5d99df7be770d85ea30822623dab342c/SmolLM2-135M-Instruct-Q8_0.gguf)为 144,811,360 字节。测试提示词是 `The capital of France is`，最多生成 8 个 token，线程数为单线程（每条后端一个 Worker）。原始实测使用的工具链为 `moonc v1.0.0-rc2+ca74ebe6d`；当前源码已在 `moonc v1.0.0-rc3+59b6157b9` 下通过内核测试与构建验证，其中标量内核把激活转换与有符号 int8 查表移出行内循环，数值结果不变；上表数据未重新测量。JS 基线从[上游固定提交](https://github.com/soehi/moonlm/tree/a95787ab1e81d93c3cbe2f751ee8bf9ab43021a6)原样构建，两条 Wasm 路径使用同一个 release 产物。
+[固定模型文件](https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/blob/09816acd5d99df7be770d85ea30822623dab342c/SmolLM2-135M-Instruct-Q8_0.gguf)为 144,811,360 字节。测试提示词是 `The capital of France is`，最多生成 8 个 token，线程数为单线程（每条后端一个 Worker）。原始实测使用的工具链为 `moonc v1.0.0-rc2+ca74ebe6d`；当前源码已在 `moonc v1.0.0-rc3+59b6157b9` 下通过内核测试与构建验证，其中标量内核把激活的浮点转换移到循环外，并用有符号 int8 查表替代逐项转换，数值结果不变；上表数据未重新测量。JS 基线从[上游固定提交](https://github.com/soehi/moonlm/tree/a95787ab1e81d93c3cbe2f751ee8bf9ab43021a6)原样构建，两条 Wasm 路径使用同一个 release 产物。
 
 准备 Linux、MoonBit、Node.js 22 和 Google Chrome，在根目录运行：
 
