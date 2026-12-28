@@ -1,6 +1,11 @@
 # 在 MoonLM 中替换 Q8_0 投影
 
-在根目录运行 `bash integration/prepare.sh`。脚本检出[固定版本的 MoonLM](https://github.com/soehi/moonlm/tree/a95787ab1e81d93c3cbe2f751ee8bf9ab43021a6)，在独立的本地检出目录套用补丁。上游调用 `model.forward(token, pos)` 仍走原来的实现。适配源码也已发布在 [MoonLM fork 的 moonquant-integration 分支](https://github.com/ETOwang/moonquant-moonlm/tree/c0beea9a48b1e682bc3b4922541c571f96b475b6)。
+在根目录运行 `bash integration/prepare.sh`。脚本检出[固定版本的 MoonLM](https://github.com/soehi/moonlm/tree/a95787ab1e81d93c3cbe2f751ee8bf9ab43021a6)，在独立的本地检出目录套用本仓库保留的 `integration/output-projection.patch` 与 `integration/matrix-projection.patch`。上游调用 `model.forward(token, pos)` 仍走原来的实现。
+
+适配源码分两层维护：
+
+- [MoonLM fork 的 moonquant-integration 分支](https://github.com/ETOwang/moonquant-moonlm/tree/c0beea9a48b1e682bc3b4922541c571f96b475b6) 发布打补丁后的 MoonLM 源码，包含 `src/model/forward.mbt` 的 `matrix_projection` hook（上游固定提交 `a95787ab1e81d93c3cbe2f751ee8bf9ab43021a6` 加提交 `c0beea9`）。该分支不引入 MoonQuant 依赖，也不包含 `ProjectionSet` 适配层。
+- 本仓库的 `integration/` 保存补丁、调用适配层（[head.mbt](head.mbt) 的 `ProjectionSet`、[generate.mbt](generate.mbt) 的 `Decoder`、[wasm/abi.mbt](wasm/abi.mbt) 的 Wasm 桥接）以及 [prepare.sh](prepare.sh) 和 [verify.sh](verify.sh)。浏览器 Worker 对接见 [web/worker.js](../web/worker.js)。
 
 ```moonbit
 let weights = @moonquant_integration.ProjectionSet::bind(model)
