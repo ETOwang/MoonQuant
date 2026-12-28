@@ -239,6 +239,8 @@ fn Q8Matrix::project_scalar(
   output_start : Int32,
 ) -> Unit {
   let data = self.weights.data()
+  // Convert the activation window once per call instead of once per weight.
+  let x = FixedArray::makei(self.cols, i => input[input_start + i].to_double())
   let mut offset = self.weights.start_offset()
   for row in 0..<self.rows {
     let mut total = 0.0
@@ -246,8 +248,7 @@ fn Q8Matrix::project_scalar(
       let mut sum = 0.0
       for lane in 0..<32 {
         let byte = data[offset + 2 + lane].to_int()
-        let quant = if byte < 128 { byte } else { byte - 256 }
-        sum += quant.to_double() * input[input_start + col + lane].to_double()
+        sum += signed_q8[byte] * x[col + lane]
       }
       total += block_scale(data, offset) * sum
       offset += 34
@@ -255,6 +256,15 @@ fn Q8Matrix::project_scalar(
     output[output_start + row] = Float::from_double(total)
   }
 }
+
+///|
+let signed_q8 : FixedArray[Double] = FixedArray::makei(256, i => {
+  if i < 128 {
+    i.to_double()
+  } else {
+    (i - 256).to_double()
+  }
+})
 
 ///|
 fn block_scale(data : Bytes, offset : Int32) -> Double {

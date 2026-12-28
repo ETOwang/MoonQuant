@@ -376,3 +376,29 @@ test "window helpers reject out-of-range starts and accept exact boundaries" {
     InputWindow(start=1, width=32, capacity=32),
   )
 }
+
+///|
+test "scalar lookup handles every signed int8 value" {
+  let weights = Bytes::makei(8 * 34, index => {
+    match index % 34 {
+      0 => 0x00
+      1 => 0x3c // 1.0
+      offset => ((index / 34 * 32 + offset - 2) % 256).to_byte()
+    }
+  })
+  let matrix = @moonquant.Q8Matrix::new(weights[:], rows=8, cols=32)
+  let input : FixedArray[Float] = FixedArray::make(32, 1.0)
+  let output : FixedArray[Float] = FixedArray::make(8, 0.0)
+  for kernel in [@moonquant.Scalar, @moonquant.Simd] {
+    matrix.matvec(input, output, kernel~)
+    for row in 0..<8 {
+      let mut expected = 0.0
+      for lane in 0..<32 {
+        let byte = row * 32 + lane
+        let quant = if byte < 128 { byte } else { byte - 256 }
+        expected += quant.to_double()
+      }
+      assert_eq(output[row].to_double(), expected)
+    }
+  }
+}
