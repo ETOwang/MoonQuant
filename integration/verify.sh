@@ -12,6 +12,8 @@ cd "$root"
 
 moon fmt --check
 for target in native wasm; do
+  moon check --deny-warn --target "$target"
+  moon build --release --target "$target"
   moon test --target "$target"
   test "$(moon run examples/matvec --target "$target")" = 5
   moon run tools/projection --release --target "$target" -- "$model" token_embd.weight

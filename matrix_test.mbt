@@ -106,3 +106,232 @@ test "project disjoint windows in one scratch buffer without modifying neighbour
     assert_eq(scratch[32], 2)
   }
 }
+
+///|
+fn sample_q8(rows~ : Int32, cols~ : Int32, seed~ : Int32) -> Bytes {
+  let blocks = rows * (cols / 32)
+  Bytes::makei(blocks * 34, index => {
+    let block = index / 34
+    match index % 34 {
+      0 => 0x00 // scale 0x3800 = 0.5
+      1 => 0x38
+      offset => ((block * 29 + offset * 13 + seed) % 256).to_byte()
+    }
+  })
+}
+
+///|
+test "shape accessors expose validated dimensions" {
+  let data = sample_q8(rows=2, cols=64, seed=1)
+  let matrix = @moonquant.Q8Matrix::new(data[:], rows=2, cols=64)
+  assert_eq(matrix.rows(), 2)
+  assert_eq(matrix.cols(), 64)
+}
+
+///|
+test "fp16 block scales cover zero, subnormal, signed and extreme values" {
+  let scales : Array[Int32] = [
+    0x0000, 0x8000, 0x0001, 0x03ff, 0x0400, 0x3c00, 0xbc00, 0x7bff, 0xfbff,
+  ]
+  let factors : Array[Double] = [
+    0.0,
+    0.0,
+    1.0 / 16777216.0,
+    1023.0 / 16777216.0,
+    1.0 / 16384.0,
+    1.0,
+    -1.0,
+    65504.0,
+    -65504.0,
+  ]
+  let weights = Bytes::makei(scales.length() * 34, index => {
+    let row = index / 34
+    match index % 34 {
+      0 => scales[row].to_byte()
+      1 => (scales[row] >> 8).to_byte()
+      _ => 1
+    }
+  })
+  let matrix = @moonquant.Q8Matrix::new(
+    weights[:],
+    rows=scales.length(),
+    cols=32,
+  )
+  let input : FixedArray[Float] = FixedArray::make(32, 1.0)
+  let output : FixedArray[Float] = FixedArray::make(scales.length(), 0.0)
+  for kernel in [@moonquant.Scalar, @moonquant.Simd] {
+    matrix.matvec(input, output, kernel~)
+    for row in 0..<scales.length() {
+      let expected = Float::from_double(32.0 * factors[row]).to_double()
+      assert_eq(output[row].to_double(), expected)
+    }
+  }
+}
+
+///|
+test "non-finite fp16 block scales propagate through both kernels" {
+  let scales : Array[Int32] = [0x7c00, 0xfc00, 0x7e00]
+  let weights = Bytes::makei(scales.length() * 34, index => {
+    let row = index / 34
+    match index % 34 {
+      0 => scales[row].to_byte()
+      1 => (scales[row] >> 8).to_byte()
+      _ => 1
+    }
+  })
+  let matrix = @moonquant.Q8Matrix::new(
+    weights[:],
+    rows=scales.length(),
+    cols=32,
+  )
+  let input : FixedArray[Float] = FixedArray::make(32, 1.0)
+  let output : FixedArray[Float] = FixedArray::make(scales.length(), 0.0)
+  for kernel in [@moonquant.Scalar, @moonquant.Simd] {
+    matrix.matvec(input, output, kernel~)
+    assert_true(output[0].to_double() > 1.0e300)
+    assert_true(output[1].to_double() < -1.0e300)
+    let nan = output[2].to_double()
+    assert_true(nan != nan)
+  }
+}
+
+///|
+test "scalar and SIMD match a direct dequantized dot product" {
+  let shapes = [(1, 32), (2, 64), (3, 96), (2, 128)]
+  let scale_bits : Array[Int32] = [
+    0x3800, 0xbc00, 0x3c00, 0x3400, 0x4000, 0xb400,
+  ]
+  let scale_values : Array[Double] = [0.5, -1.0, 1.0, 0.25, 2.0, -0.25]
+  for (rows, cols) in shapes {
+    let blocks_per_row = cols / 32
+    let total_blocks = rows * blocks_per_row
+    let weights = Bytes::makei(total_blocks * 34, index => {
+      let block = index / 34
+      let scale = scale_bits[block % scale_bits.length()]
+      match index % 34 {
+        0 => scale.to_byte()
+        1 => (scale >> 8).to_byte()
+        offset => ((block * 41 + offset * 19 + 5) % 256).to_byte()
+      }
+    })
+    let backing = b"prefix!" + weights + b"tail"
+    let matrix = @moonquant.Q8Matrix::new(
+      backing[7:7 + weights.length()],
+      rows~,
+      cols~,
+    )
+    let input = FixedArray::makei(cols, i => {
+      Float::from_double(((i * 11 + 3) % 17 - 8).to_double() / 8.0)
+    })
+    let reference : FixedArray[Float] = FixedArray::make(rows, 0.0)
+    for row in 0..<rows {
+      let mut total = 0.0
+      for block in 0..<blocks_per_row {
+        let index = row * blocks_per_row + block
+        let scale = scale_values[index % scale_values.length()]
+        let base = index * 34 + 2
+        for lane in 0..<32 {
+          let byte = weights[base + lane].to_int()
+          let quant = if byte < 128 { byte } else { byte - 256 }
+          total += quant.to_double() *
+            scale *
+            input[block * 32 + lane].to_double()
+        }
+      }
+      reference[row] = Float::from_double(total)
+    }
+    let output : FixedArray[Float] = FixedArray::make(rows, 0.0)
+    for kernel in [@moonquant.Scalar, @moonquant.Simd] {
+      matrix.matvec(input, output, kernel~)
+      for row in 0..<rows {
+        let expected = reference[row].to_double()
+        let actual = output[row].to_double()
+        assert_true(
+          (actual - expected).abs() <= 1.0e-4 * (1.0 + expected.abs()),
+        )
+      }
+    }
+  }
+}
+
+///|
+test "packed input is reusable across matrices and copies input values" {
+  let a_data = sample_q8(rows=2, cols=64, seed=3)
+  let b_data = sample_q8(rows=1, cols=64, seed=50)
+  let a = @moonquant.Q8Matrix::new(a_data[:], rows=2, cols=64)
+  let b = @moonquant.Q8Matrix::new(b_data[:], rows=1, cols=64)
+  let input = FixedArray::makei(64, i => {
+    Float::from_double(((i * 7 + 1) % 13 - 6).to_double() / 4.0)
+  })
+  let expected_a : FixedArray[Float] = FixedArray::make(2, 0.0)
+  let expected_b : FixedArray[Float] = FixedArray::make(1, 0.0)
+  a.matvec(input, expected_a)
+  b.matvec(input, expected_b)
+  let packed = a.pack_input(input)
+  assert_eq(packed.cols(), 64)
+  // Packing copies its input, so later edits to the source cannot affect it.
+  for i in 0..<64 {
+    input[i] = 1000.0
+  }
+  let actual_a : FixedArray[Float] = FixedArray::make(2, 0.0)
+  let actual_b : FixedArray[Float] = FixedArray::make(1, 0.0)
+  a.matvec_packed(packed, actual_a)
+  b.matvec_packed(packed, actual_b)
+  for row in 0..<2 {
+    assert_eq(actual_a[row], expected_a[row])
+  }
+  assert_eq(actual_b[0], expected_b[0])
+  let short : FixedArray[Float] = FixedArray::make(1, 0.0)
+  assert_eq(
+    @test.expect_error(() => a.matvec_packed(packed, short)),
+    OutputLength(expected=2, actual=1),
+  )
+  let narrow_data = sample_q8(rows=1, cols=32, seed=9)
+  let narrow = @moonquant.Q8Matrix::new(narrow_data[:], rows=1, cols=32)
+  assert_eq(
+    @test.expect_error(() => narrow.matvec_packed(packed, short)),
+    PackedWidth(expected=32, actual=64),
+  )
+  assert_eq(
+    @test.expect_error(() => a.pack_input(FixedArray::make(32, 0.0))),
+    InputLength(expected=64, actual=32),
+  )
+}
+
+///|
+test "packed input windows ignore surrounding scratch values" {
+  let data = sample_q8(rows=2, cols=64, seed=11)
+  let matrix = @moonquant.Q8Matrix::new(data[:], rows=2, cols=64)
+  let scratch : FixedArray[Float] = FixedArray::make(100, 7.0)
+  for i in 0..<64 {
+    scratch[10 + i] = Float::from_double(
+      ((i * 5 + 2) % 9 - 4).to_double() / 4.0,
+    )
+  }
+  let input = FixedArray::makei(64, i => scratch[10 + i])
+  let expected : FixedArray[Float] = FixedArray::make(2, 0.0)
+  matrix.matvec(input, expected)
+  let packed = matrix.pack_input_at(scratch, 10)
+  for i in 10..<100 {
+    scratch[i] = -99.0
+  }
+  matrix.matvec_packed_at(packed, scratch, 74)
+  for row in 0..<2 {
+    assert_eq(scratch[74 + row], expected[row])
+  }
+  assert_eq(scratch[9], 7.0)
+  assert_eq(scratch[73], -99.0)
+  assert_eq(scratch[76], -99.0)
+  assert_eq(
+    @test.expect_error(() => matrix.pack_input_at(scratch, 37)),
+    InputWindow(start=37, width=64, capacity=100),
+  )
+  assert_eq(
+    @test.expect_error(() => matrix.matvec_packed_at(packed, scratch, 99)),
+    OutputWindow(start=99, width=2, capacity=100),
+  )
+  assert_eq(
+    @test.expect_error(() => matrix.matvec_packed_at(packed, scratch, -1)),
+    OutputWindow(start=-1, width=2, capacity=100),
+  )
+}

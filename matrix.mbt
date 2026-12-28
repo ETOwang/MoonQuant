@@ -12,6 +12,7 @@ pub(all) suberror ShapeError {
   WeightLength(expected~ : Int64, actual~ : Int32)
   InputLength(expected~ : Int32, actual~ : Int32)
   OutputLength(expected~ : Int32, actual~ : Int32)
+  PackedWidth(expected~ : Int32, actual~ : Int32)
   InputWindow(start~ : Int32, width~ : Int32, capacity~ : Int32)
   OutputWindow(start~ : Int32, width~ : Int32, capacity~ : Int32)
   AliasedBuffers
@@ -23,6 +24,32 @@ struct Q8Matrix {
   weights : BytesView
   rows : Int32
   cols : Int32
+}
+
+///|
+/// Input activations packed into SIMD groups once, then reused across
+/// matrices with the same column count.
+struct PackedInput {
+  values : FixedArray[V128]
+  cols : Int32
+}
+
+///|
+/// Number of output rows.
+pub fn Q8Matrix::rows(self : Q8Matrix) -> Int32 {
+  self.rows
+}
+
+///|
+/// Number of input columns, always a positive multiple of 32.
+pub fn Q8Matrix::cols(self : Q8Matrix) -> Int32 {
+  self.cols
+}
+
+///|
+/// Number of input columns packed into this value.
+pub fn PackedInput::cols(self : PackedInput) -> Int32 {
+  self.cols
 }
 
 ///|
@@ -59,6 +86,75 @@ pub fn Q8Matrix::matvec(
   }
   guard !physical_equal(input, output) else { raise AliasedBuffers }
   self.project(input, 0, output, 0, kernel)
+}
+
+///|
+/// Pack a full-length input for reuse by `matvec_packed`.
+pub fn Q8Matrix::pack_input(
+  self : Q8Matrix,
+  input : FixedArray[Float],
+) -> PackedInput raise ShapeError {
+  guard input.length() == self.cols else {
+    raise InputLength(expected=self.cols, actual=input.length())
+  }
+  { values: pack_groups(input[:]), cols: self.cols, }
+}
+
+///|
+/// Pack an input window for reuse by `matvec_packed`.
+pub fn Q8Matrix::pack_input_at(
+  self : Q8Matrix,
+  input : FixedArray[Float],
+  input_start : Int32,
+) -> PackedInput raise ShapeError {
+  guard input_start >= 0 && input_start <= input.length() - self.cols else {
+    raise InputWindow(
+      start=input_start,
+      width=self.cols,
+      capacity=input.length(),
+    )
+  }
+  {
+    values: pack_groups(input[input_start:input_start + self.cols]),
+    cols: self.cols,
+  }
+}
+
+///|
+/// Write W × packed into output using the SIMD kernel.
+pub fn Q8Matrix::matvec_packed(
+  self : Q8Matrix,
+  packed : PackedInput,
+  output : FixedArray[Float],
+) -> Unit raise ShapeError {
+  guard packed.cols == self.cols else {
+    raise PackedWidth(expected=self.cols, actual=packed.cols)
+  }
+  guard output.length() == self.rows else {
+    raise OutputLength(expected=self.rows, actual=output.length())
+  }
+  self.project_packed(packed, output, 0)
+}
+
+///|
+/// Write W × packed into an output window using the SIMD kernel.
+pub fn Q8Matrix::matvec_packed_at(
+  self : Q8Matrix,
+  packed : PackedInput,
+  output : FixedArray[Float],
+  output_start : Int32,
+) -> Unit raise ShapeError {
+  guard packed.cols == self.cols else {
+    raise PackedWidth(expected=self.cols, actual=packed.cols)
+  }
+  guard output_start >= 0 && output_start <= output.length() - self.rows else {
+    raise OutputWindow(
+      start=output_start,
+      width=self.rows,
+      capacity=output.length(),
+    )
+  }
+  self.project_packed(packed, output, output_start)
 }
 
 ///|
@@ -102,29 +198,58 @@ fn Q8Matrix::project(
   output_start : Int32,
   kernel : Kernel,
 ) -> Unit {
-  let vectors = match kernel {
-    Scalar => None
-    Simd => Some(pack_input(input[input_start:input_start + self.cols]))
+  match kernel {
+    Simd => {
+      let packed = {
+        values: pack_groups(input[input_start:input_start + self.cols]),
+        cols: self.cols,
+      }
+      self.project_packed(packed, output, output_start)
+    }
+    Scalar => self.project_scalar(input, input_start, output, output_start)
   }
+}
+
+///|
+fn Q8Matrix::project_packed(
+  self : Q8Matrix,
+  packed : PackedInput,
+  output : FixedArray[Float],
+  output_start : Int32,
+) -> Unit {
   let data = self.weights.data()
   let mut offset = self.weights.start_offset()
   for row in 0..<self.rows {
     let mut total = 0.0
     for col = 0; col < self.cols; col = col + 32 {
-      let dot = match vectors {
-        Some(packed) => simd_dot(data, offset + 2, packed, col / 4)
-        None => {
-          let mut sum = 0.0
-          for lane in 0..<32 {
-            let byte = data[offset + 2 + lane].to_int()
-            let quant = if byte < 128 { byte } else { byte - 256 }
-            sum += quant.to_double() *
-              input[input_start + col + lane].to_double()
-          }
-          sum
-        }
-      }
+      let dot = simd_dot(data, offset + 2, packed.values, col / 4)
       total += block_scale(data, offset) * dot
+      offset += 34
+    }
+    output[output_start + row] = Float::from_double(total)
+  }
+}
+
+///|
+fn Q8Matrix::project_scalar(
+  self : Q8Matrix,
+  input : FixedArray[Float],
+  input_start : Int32,
+  output : FixedArray[Float],
+  output_start : Int32,
+) -> Unit {
+  let data = self.weights.data()
+  let mut offset = self.weights.start_offset()
+  for row in 0..<self.rows {
+    let mut total = 0.0
+    for col = 0; col < self.cols; col = col + 32 {
+      let mut sum = 0.0
+      for lane in 0..<32 {
+        let byte = data[offset + 2 + lane].to_int()
+        let quant = if byte < 128 { byte } else { byte - 256 }
+        sum += quant.to_double() * input[input_start + col + lane].to_double()
+      }
+      total += block_scale(data, offset) * sum
       offset += 34
     }
     output[output_start + row] = Float::from_double(total)

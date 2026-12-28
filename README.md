@@ -4,7 +4,7 @@ MoonQuant 是纯 MoonBit 的 GGUF `Q8_0` 矩阵向量乘法库。推理引擎把
 
 ## 在浏览器里跑一个真实模型
 
-安装 MoonBit 1.0 RC2 后，在仓库根目录运行（首次需要更新 Mooncakes 索引）：
+安装 MoonBit 1.0 RC3 或更高版本后，在仓库根目录运行（首次需要更新 Mooncakes 索引）：
 
 ```sh
 moon update
@@ -16,7 +16,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory web
 
 ## 跑一个 32 列的投影
 
-使用 MoonBit 1.0 RC2（验证版本：`moonc v1.0.0-rc2+ca74ebe6d`）。在仓库根目录运行：
+使用 MoonBit 1.0 RC3 或更高版本（验证版本：`moonc v1.0.0-rc3+59b6157b9`）。在仓库根目录运行：
 
 ```sh
 moon run examples/matvec --target wasm
@@ -26,7 +26,7 @@ moon run examples/matvec --target wasm
 
 ## 接入已解析的张量
 
-在调用方的 `moon.pkg` 中导入 `etowang/moonquant`。如果加载器已经持有模型字节和张量起止位置，可以保留矩阵并在每次解码时复用：
+在调用方的 `moon.mod` 中加入依赖 `"etowang/moonquant@0.1.0"`（也可运行 `moon add etowang/moonquant@0.1.0`），并在 `moon.pkg` 中导入 `"etowang/moonquant"`。如果加载器已经持有模型字节和张量起止位置，可以保留矩阵并在每次解码时复用：
 
 ```moonbit
 let matrix = @moonquant.Q8Matrix::new(model_bytes[start:end], rows~, cols~)
@@ -37,6 +37,7 @@ matrix.matvec(input, output)
 - 切片恰好包含 `rows × (cols / 32) × 34` 字节，不含对齐填充。行内每块以 2 字节小端 FP16 缩放因子开头，随后是 32 个有符号 int8 权重。
 - 输入和输出是不同的 `FixedArray[Float]`，长度分别为 `cols` 和 `rows`。输出由调用方复用，每次完整覆盖；尺寸不符或输入输出共用缓冲区会抛出 `ShapeError`。
 - 默认使用 `Simd`：每次调用把输入按四个浮点数分组一次，各行复用；每块在 FP32 向量中累加，再以双精度缩放、累加到行结果。传入 `kernel=Scalar` 可用双精度标量点积对照；两者的舍入顺序不同。
+- 对同一输入做多个同列数的投影（例如注意力 Q/K/V）时，可用 `matrix.pack_input(input)` 打包一次并在各矩阵间复用，再调用 `matrix.matvec_packed(packed, output)`；它固定使用 `Simd` 内核，并校验打包宽度与输出长度。窗口版本为 `pack_input_at` 和 `matvec_packed_at`。`Q8Matrix::rows()`、`Q8Matrix::cols()` 与 `PackedInput::cols()` 可查询形状。
 
 如果输入和输出是大缓冲区中的窗口，使用 `matrix.matvec_at(input, input_start, output, output_start)`。两个窗口可以共用底层缓冲区，但不能重叠。已有 `soehi/gguf` 的解析结果时，也可以用 `etowang/moonquant/tensor` 包的 `bind(file, name)` 直接按张量名获取矩阵。
 

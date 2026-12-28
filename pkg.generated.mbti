@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "etowang/moonquant"
 
 import {
@@ -14,6 +14,7 @@ pub(all) suberror ShapeError {
   WeightLength(expected~ : Int64, actual~ : Int32)
   InputLength(expected~ : Int32, actual~ : Int32)
   OutputLength(expected~ : Int32, actual~ : Int32)
+  PackedWidth(expected~ : Int32, actual~ : Int32)
   InputWindow(start~ : Int32, width~ : Int32, capacity~ : Int32)
   OutputWindow(start~ : Int32, width~ : Int32, capacity~ : Int32)
   AliasedBuffers
@@ -26,10 +27,19 @@ pub(all) enum Kernel {
   Simd
 }
 
+type PackedInput
+pub fn PackedInput::cols(Self) -> Int32
+
 type Q8Matrix
+pub fn Q8Matrix::cols(Self) -> Int32
 pub fn Q8Matrix::matvec(Self, FixedArray[Float], FixedArray[Float], kernel? : Kernel) -> Unit raise ShapeError
 pub fn Q8Matrix::matvec_at(Self, FixedArray[Float], Int32, FixedArray[Float], Int32, kernel? : Kernel) -> Unit raise ShapeError
+pub fn Q8Matrix::matvec_packed(Self, PackedInput, FixedArray[Float]) -> Unit raise ShapeError
+pub fn Q8Matrix::matvec_packed_at(Self, PackedInput, FixedArray[Float], Int32) -> Unit raise ShapeError
 pub fn Q8Matrix::new(BytesView, rows~ : Int32, cols~ : Int32) -> Self raise ShapeError
+pub fn Q8Matrix::pack_input(Self, FixedArray[Float]) -> PackedInput raise ShapeError
+pub fn Q8Matrix::pack_input_at(Self, FixedArray[Float], Int32) -> PackedInput raise ShapeError
+pub fn Q8Matrix::rows(Self) -> Int32
 
 // Type aliases
 
