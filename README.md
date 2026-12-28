@@ -2,7 +2,7 @@
 
 纯 MoonBit 的 GGUF `Q8_0` 矩阵向量乘法库，计算 `output = W × input`。标量与 SIMD 内核直接读取压缩权重，不复制整层权重，不使用 C/C++ FFI。
 
-首版支持 `Q8_0` 单线程解码；模型解析、分词、注意力、KV cache 和采样由调用方或 `soehi/gguf`、MoonLM 提供。其他量化格式、WebGPU、训练和多线程调度不在首版范围内。
+当前支持 `Q8_0` 单线程解码；模型解析、分词、注意力、KV cache 和采样由调用方或 `soehi/gguf`、MoonLM 提供。
 
 需要 MoonBit 1.0 RC3 或更高版本（验证版本：`moonc v1.0.0-rc3+59b6157b9`）。
 
