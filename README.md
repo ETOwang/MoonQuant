@@ -2,6 +2,8 @@
 
 MoonQuant 是纯 MoonBit 的 GGUF `Q8_0` 矩阵向量乘法库。推理引擎把已解析的权重切片交给它，就能计算一层投影 `output = W × input`。标量与 SIMD 内核都直接读取原始压缩块，不复制整层权重，也不需要 C/C++ FFI。
 
+首版聚焦 `Q8_0` 的单线程解码；GGUF 解析、分词、注意力、KV cache 与采样由 `soehi/gguf` 和 MoonLM 提供。其他量化格式、WebGPU、训练和多线程调度不在首版范围内。
+
 ## 在浏览器里跑一个真实模型
 
 安装 MoonBit 1.0 RC3 或更高版本后，在仓库根目录运行（首次需要更新 Mooncakes 索引）：

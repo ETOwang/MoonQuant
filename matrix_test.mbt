@@ -335,3 +335,44 @@ test "packed input windows ignore surrounding scratch values" {
     OutputWindow(start=-1, width=2, capacity=100),
   )
 }
+
+///|
+test "window helpers reject out-of-range starts and accept exact boundaries" {
+  let matrix = @moonquant.Q8Matrix::new(
+    (b"\x00\x38" + Bytes::make(32, 1))[:],
+    rows=1,
+    cols=32,
+  )
+  let input : FixedArray[Float] = FixedArray::make(32, 1.0)
+  let output : FixedArray[Float] = [0]
+  matrix.matvec_at(input, 0, output, 0)
+  assert_eq(output[0], 16)
+  assert_eq(
+    @test.expect_error(() => matrix.matvec_at(input, -1, output, 0)),
+    InputWindow(start=-1, width=32, capacity=32),
+  )
+  assert_eq(
+    @test.expect_error(() => matrix.matvec_at(input, 1, output, 0)),
+    InputWindow(start=1, width=32, capacity=32),
+  )
+  assert_eq(
+    @test.expect_error(() => matrix.matvec_at(input, 0, output, -1)),
+    OutputWindow(start=-1, width=1, capacity=1),
+  )
+  assert_eq(
+    @test.expect_error(() => matrix.matvec_at(input, 0, output, 1)),
+    OutputWindow(start=1, width=1, capacity=1),
+  )
+  let packed = matrix.pack_input_at(input, 0)
+  let actual : FixedArray[Float] = [0]
+  matrix.matvec_packed_at(packed, actual, 0)
+  assert_eq(actual[0], 16)
+  assert_eq(
+    @test.expect_error(() => matrix.pack_input_at(input, -1)),
+    InputWindow(start=-1, width=32, capacity=32),
+  )
+  assert_eq(
+    @test.expect_error(() => matrix.pack_input_at(input, 1)),
+    InputWindow(start=1, width=32, capacity=32),
+  )
+}
