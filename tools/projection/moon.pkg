@@ -1,6 +1,6 @@
 import {
-  "etowang/moonquant",
-  "etowang/moonquant/tensor" @binding,
+  "ETOwang/moonquant",
+  "ETOwang/moonquant/tensor" @binding,
   "soehi/gguf",
   "soehi/gguf/tensor",
   "moonbitlang/core/async/fs",

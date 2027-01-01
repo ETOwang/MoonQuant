@@ -27,7 +27,7 @@ cd .integration
 moon test moonlm/src/model --target native
 for target in native wasm; do
   moon build ../integration/parity --release --target "$target"
-  artifact="_build/$target/release/build/etowang/moonquant_integration/parity/parity"
+  artifact="_build/$target/release/build/ETOwang/moonquant_integration/parity/parity"
   if [ "$target" = native ]; then
     output=$("$artifact.exe" "$model")
   else

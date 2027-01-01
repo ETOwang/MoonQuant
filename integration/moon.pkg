@@ -1,5 +1,5 @@
 import {
-  "etowang/moonquant",
+  "ETOwang/moonquant",
   "moonbitlang/core/debug",
   "soehi/moonlm/model",
   "soehi/moonlm/sampler",

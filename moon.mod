@@ -1,4 +1,4 @@
-name = "etowang/moonquant"
+name = "ETOwang/moonquant"
 
 version = "0.1.0"
 

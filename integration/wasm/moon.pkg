@@ -1,5 +1,5 @@
 import {
-  "etowang/moonquant_integration" @integration,
+  "ETOwang/moonquant_integration" @integration,
   "moonbitlang/core/encoding/utf8",
 }
 

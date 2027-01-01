@@ -16,7 +16,7 @@ moon run examples/matvec --target wasm
 
 ## 使用
 
-在 `moon.mod` 中添加依赖 `"etowang/moonquant@0.1.0"`（或运行 `moon add etowang/moonquant@0.1.0`），在 `moon.pkg` 中导入 `"etowang/moonquant"`。
+在 `moon.mod` 中添加依赖 `"ETOwang/moonquant@0.1.0"`（或运行 `moon add ETOwang/moonquant@0.1.0`），在 `moon.pkg` 中导入 `"ETOwang/moonquant"`。
 
 ```moonbit
 let matrix = @moonquant.Q8Matrix::new(model_bytes[start:end], rows~, cols~)
@@ -29,7 +29,7 @@ matrix.matvec(input, output)
 - 默认使用 `Simd`，传入 `kernel=Scalar` 使用标量参考实现。
 - 同一输入需要复用时可调用 `pack_input` / `matvec_packed`，窗口版本为 `pack_input_at` / `matvec_packed_at`。
 - 窗口投影使用 `matvec_at(input, input_start, output, output_start)`；输入输出窗口不能重叠。
-- 使用 `soehi/gguf` 时，可用 `etowang/moonquant/tensor` 包的 `bind(file, name)` 按张量名获取矩阵。
+- 使用 `soehi/gguf` 时，可用 `ETOwang/moonquant/tensor` 包的 `bind(file, name)` 按张量名获取矩阵。
 
 ## 浏览器演示
 

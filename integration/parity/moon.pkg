@@ -1,6 +1,6 @@
 import {
-  "etowang/moonquant",
-  "etowang/moonquant_integration" @integration,
+  "ETOwang/moonquant",
+  "ETOwang/moonquant_integration" @integration,
   "moonbitlang/core/async/fs",
   "moonbitlang/core/env",
   "soehi/gguf",

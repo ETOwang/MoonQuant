@@ -1,8 +1,8 @@
-// Generated using `moon info`, DON'T EDIT IT
-package "etowang/moonquant_integration"
+// Generated file, DON'T EDIT IT
+package "ETOwang/moonquant_integration"
 
 import {
-  "etowang/moonquant",
+  "ETOwang/moonquant",
   "soehi/moonlm/model",
 }
 

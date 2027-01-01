@@ -1,8 +1,8 @@
 // Generated file, DON'T EDIT IT
-package "etowang/moonquant/tensor"
+package "ETOwang/moonquant/tensor"
 
 import {
-  "etowang/moonquant",
+  "ETOwang/moonquant",
   "soehi/gguf",
 }
 

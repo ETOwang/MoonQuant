@@ -20,9 +20,9 @@ model.forward(token, pos, matrix_projection=project)
 ```sh
 cd .integration
 moon build ../integration/parity --release --target native
-_build/native/release/build/etowang/moonquant_integration/parity/parity.exe /path/to/model.gguf
+_build/native/release/build/ETOwang/moonquant_integration/parity/parity.exe /path/to/model.gguf
 moon build ../integration/parity --release --target wasm
-moonrun _build/wasm/release/build/etowang/moonquant_integration/parity/parity.wasm /path/to/model.gguf
+moonrun _build/wasm/release/build/ETOwang/moonquant_integration/parity/parity.wasm /path/to/model.gguf
 ```
 
 工具分别对照标量和 SIMD，在 4 个固定 token 位置报告所有 logits 的最大绝对误差和均方根误差，核对最高分 token 并记录前两名分差。

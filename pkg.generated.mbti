@@ -1,5 +1,5 @@
 // Generated file, DON'T EDIT IT
-package "etowang/moonquant"
+package "ETOwang/moonquant"
 
 import {
   "moonbitlang/core/debug",
